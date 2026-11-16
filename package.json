@@ -1,0 +1,140 @@
+{
+  "name": "fyndyne-admin-desktop",
+  "version": "1.0.2",
+  "description": "FYNDYNE Admin desktop wrapper (Electron) — lives alongside fyndyne-admin, builds and bundles its production output",
+  "private": true,
+  "author": "MRSOFT <support@fyndyne.in>",
+  "homepage": "https://fyndyne.in",
+  "main": "main.js",
+  "scripts": {
+    "postinstall": "electron-builder install-app-deps",
+    "build:renderer": "node sync-env.js uat && cd ../fyndyne-admin && npm run build:dev && cd ../fyndyne-admin-desktop && node copy-dist.js",
+    "build:renderer:prod": "node sync-env.js production && cd ../fyndyne-admin && npm run build:prod && cd ../fyndyne-admin-desktop && node copy-dist.js",
+    "publish:renderer": "npm run build:renderer && node publish-renderer.js",
+    "publish:renderer:prod": "npm run build:renderer:prod && node publish-renderer.js",
+    "start": "electron .",
+    "dist:win": "npm run build:renderer && electron-builder --win && node log-release.js exe",
+    "dist:win:prod": "npm run build:renderer:prod && electron-builder --win -c.directories.output=release/production/exe/v${version} && node log-release.js exe",
+    "dist:linux": "npm run build:renderer && electron-builder --linux",
+    "dist:linux:prod": "npm run build:renderer:prod && electron-builder --linux -c.directories.output=release/production/exe/v${version}",
+    "test:printer": "node --test printer-host-posix.test.js paper-geometry.test.js",
+    "dist:mac":"npm run build:renderer && electron-builder --mac",
+    "dist:mac:prod": "npm run build:renderer:prod && electron-builder --mac -c.directories.output=release/production/exe/v${version}"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.fyndyne.admin.desktop",
+    "productName": "FYNDYNE Admin",
+    "directories": {
+      "output": "release/uat/exe/v${version}"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline-store.js",
+      "silent-print.js",
+      "printer-host.js",
+      "printer-host-posix.js",
+      "paper-geometry.js",
+      "app-updater.js",
+      "update-config.json",
+      "dist/**/*"
+    ],
+    "extraResources": [
+      "printer-host.ps1"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "include": "build/installer.nsh",
+      "license": "build/installer-terms.txt",
+      "artifactName": "FYNDYNE-Admin-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.business",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "Office",
+      "maintainer": "MRSOFT <support@fyndyne.in>",
+      "synopsis": "FYNDYNE Admin",
+      "artifactName": "FYNDYNE-Admin-${version}.${ext}",
+      "executableName": "fyndyne-admin"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "cups-client",
+        "bluez",
+        "python3"
+      ]
+    },
+    "dmg": {
+      "sign": false
+    },
+    "portable": {
+      "artifactName": "FYNDYNE-Admin-Portable-${version}.${ext}"
+    }
+  },
+  "allowScripts": {
+    "electron@31.7.7": true,
+    "better-sqlite3@11.10.0": true
+  }
+}

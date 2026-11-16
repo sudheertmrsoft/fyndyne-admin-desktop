@@ -1,0 +1,20 @@
+{
+  "env": "production",
+  "type": "exe",
+  "version": "v1.0.2",
+  "build": "20261103080421",
+  "date": "2026-11-03T08:44:53.186Z",
+  "needsExe": null,
+  "notes": "Installer with screens v1.0.2",
+  "files": [
+    {
+      "name": "FYNDYNE-Admin-Setup-1.0.2.exe",
+      "size": 92227751,
+      "sha256": "2c8341842b179c7ea7d0658aa776dbffea53bce8473d040c695341d3689273ae"
+    }
+  ],
+  "bundledScreens": {
+    "build": "20261103080421",
+    "release": "1.0.2"
+  }
+}

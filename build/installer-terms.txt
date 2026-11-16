@@ -1,0 +1,18 @@
+FYNDYNE ADMIN - INSTALLATION TERMS
+
+By selecting "I accept" and clicking Next, you authorize this installer to:
+
+1. Install the FYNDYNE Admin desktop app (POS, kitchen, tables, orders and reports) on this computer.
+2. Create desktop and Start menu shortcuts and register FYNDYNE Admin in Windows "Installed apps" so it can be uninstalled later.
+3. If an older version is installed, replace it with this version. Your offline orders, saved menu and settings are kept.
+
+What the app stores on this computer:
+- Offline takeaway orders taken while the internet is down, until they are sent to the Fyndyne server.
+- A copy of the menu (including photos) so the POS can work offline.
+These are kept in your Windows user profile and are not deleted when the app is updated or uninstalled.
+
+The app needs an internet connection to sign in and for all features except offline takeaway orders. It connects only to the Fyndyne servers configured for this build.
+
+This installer does not install printer drivers or change your default printer. Your receipt printer must already work in Windows.
+
+Your organization's existing Fyndyne service agreement and privacy terms continue to apply; this notice does not replace them. Contact the Fyndyne support team if installation fails or you need assistance.

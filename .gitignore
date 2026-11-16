@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+.env.uat
+.env.production
+update-config.json
+# released files are large; each releases/<env>/<type>/<version>/ keeps its release.json + manifest.json tracked
+releases/**/*.zip
+releases/**/*.exe

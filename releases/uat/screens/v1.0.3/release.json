@@ -1,0 +1,17 @@
+{
+  "env": "uat",
+  "type": "screens",
+  "version": "v1.0.3",
+  "build": "20261102133940",
+  "date": "2026-11-02T14:28:11.186Z",
+  "needsExe": ">= 1.0.2",
+  "notes": "First update | Shows versions clearly",
+  "files": [
+    {
+      "name": "renderer-20261102133940.zip",
+      "size": 9106710,
+      "sha256": "6e331349c5e389256e41fb95f5ca1a441a81b3970d906052c15070959ab46253"
+    }
+  ],
+  "minShellVersion": "1.0.2"
+}
