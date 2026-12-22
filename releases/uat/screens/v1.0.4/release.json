@@ -1,0 +1,18 @@
+{
+  "env": "uat",
+  "type": "screens",
+  "version": "v1.0.4",
+  "build": "20261221081320",
+  "date": "2026-12-21T08:17:17.605Z",
+  "needsExe": ">= 1.0.2",
+  "notes": "Offline: saved menu and last-known restaurant, local orders on Orders page, Pending takeaway sync, quick access products",
+  "files": [
+    {
+      "name": "renderer-20261221081320.zip",
+      "size": 9981296,
+      "sha256": "e3b2077ce13cbcafea93d8c9e42c13be4d89273c2611af3fe794add618b74758"
+    }
+  ],
+  "minShellVersion": "1.0.2",
+  "sha256": "e3b2077ce13cbcafea93d8c9e42c13be4d89273c2611af3fe794add618b74758"
+}

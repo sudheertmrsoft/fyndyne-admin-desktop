@@ -1,6 +1,6 @@
 {
   "name": "fyndyne-admin-desktop",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "FYNDYNE Admin desktop wrapper (Electron) — lives alongside fyndyne-admin, builds and bundles its production output",
   "private": true,
   "author": "MRSOFT <support@fyndyne.in>",
