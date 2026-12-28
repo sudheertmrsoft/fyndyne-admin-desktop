@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell, ipcMain, dialog } = require("electron");
 const path = require("path");
 const express = require("express");
 const offlineStore = require("./offline-store");
-const { printHtmlSilently } = require("./silent-print");
+const { printHtmlSilently, warmUp: warmUpPrinting, closeAll: closePrintWindows } = require("./silent-print");
 const printerHost = require("./printer-host");
 const appUpdater = require("./app-updater");
 
@@ -78,6 +78,7 @@ function createWindow() {
   });
 
   mainWindow.on("closed", () => {
+    closePrintWindows();
     mainWindow = null;
   });
 }
@@ -140,9 +141,9 @@ function registerUpdateIpc() {
   ipcMain.handle("desktop-update-apply", (event) => {
     assertOwnPage(event);
     // returns once the installer has started; the app then exits. Close the local server and the SQLite file cleanly first.
-    return appUpdater.applyUpdate(() => {
+    return appUpdater.applyUpdate(async () => {
       if (server) server.close();
-      offlineStore.close();
+      await offlineStore.close();
     });
   });
 }
@@ -159,7 +160,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     try {
-      offlineStore.open(app.getPath("userData"));
+      await offlineStore.open(app.getPath("userData"));
     } catch (error) {
       dialog.showErrorBox("FYNDYNE Admin", `The offline database could not be opened. Offline orders are unavailable.
 
@@ -178,6 +179,7 @@ ${error.message}`);
     }
     createWindow();
     appUpdater.startUpdateChecks();
+    warmUpPrinting();
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -187,6 +189,6 @@ ${error.message}`);
 
 app.on("window-all-closed", () => {
   if (server) server.close();
-  offlineStore.close();
-  if (process.platform !== "darwin") app.quit();
+  // closes the database cleanly in the worker; the quit waits for it (3 s at most)
+  offlineStore.close().finally(() => { if (process.platform !== "darwin") app.quit(); });
 });

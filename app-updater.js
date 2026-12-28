@@ -159,7 +159,7 @@ async function applyUpdate(beforeQuit) {
       child.once("error", reject);
       setTimeout(resolve, 1000); // the installer is running; let go of the app files
     });
-    if (beforeQuit) beforeQuit();
+    if (beforeQuit) await beforeQuit();
     app.exit(0);
   } catch (error) {
     applying = false;
