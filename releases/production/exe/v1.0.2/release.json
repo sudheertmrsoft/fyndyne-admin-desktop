@@ -11,6 +11,11 @@
       "name": "FYNDYNE-Admin-Setup-1.0.2.exe",
       "size": 92227751,
       "sha256": "2c8341842b179c7ea7d0658aa776dbffea53bce8473d040c695341d3689273ae"
+    },
+    {
+      "name": "FYNDYNE-Admin-Portable-1.0.2.exe",
+      "size": 84704363,
+      "sha256": "6618d7453798d74abe571822ae743f0d18100606f34c7376672f1358515226c5"
     }
   ],
   "bundledScreens": {

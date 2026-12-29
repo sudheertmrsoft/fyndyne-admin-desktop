@@ -1,0 +1,25 @@
+{
+  "env": "uat",
+  "type": "exe",
+  "version": "v1.0.0",
+  "build": null,
+  "date": "2026-10-21T08:02:51.321Z",
+  "needsExe": null,
+  "notes": "Recorded later from the build folder; screens build not known",
+  "files": [
+    {
+      "name": "FYNDYNE-Admin-Setup-1.0.0.exe",
+      "size": 91968902,
+      "sha256": "592391ac9ad2895fabd95d8a373a15994ce6143555bc5339f8962511373ad16e"
+    },
+    {
+      "name": "FYNDYNE-Admin-Portable-1.0.0.exe",
+      "size": 91705255,
+      "sha256": "6db1e074aff4fad2d8ae5f7bfdb335f7a1f2510334a0faab46299533930984b2"
+    }
+  ],
+  "bundledScreens": {
+    "build": null,
+    "release": null
+  }
+}

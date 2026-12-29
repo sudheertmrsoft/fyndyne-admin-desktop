@@ -1,8 +1,7 @@
 # FYNDYNE Admin desktop - release log
 
-Every screens update and exe build, newest first. Rows are written by `publish-renderer.js` and `log-release.js`
-(do not edit them by hand). Each release has its own folder under `releases/<env>/<screens|exe>/<version>/`
-with its files and a `release.json`.
+Every release, newest first. Rows are written by `scripts/log-release.js` (do not edit them by hand). Each release has
+its own folder under `releases/<env>/<type>/<version>/` with its files and a `release.json`.
 
 | Date (UTC) | Env | Type | Version | Build | Needs exe | Notes | Folder |
 |---|---|---|---|---|---|---|---|
@@ -17,3 +16,6 @@ with its files and a `release.json`.
 | 2026-12-21T08:17:02.398Z | uat | exe | v1.0.2 | 20261221081320 | - | Installer with screens v1.0.2 | releases/uat/exe/v1.0.2/ |
 | 2026-11-03T08:44:53.186Z | production | exe | v1.0.2 | 20261103080421 | - | Installer with screens v1.0.2 | releases/production/exe/v1.0.2/ |
 | 2026-11-02T14:28:11.186Z | uat | screens | v1.0.3 | 20261102133940 | >= 1.0.2 | First update \| Shows versions clearly | releases/uat/screens/v1.0.3/ |
+| 2026-10-21T08:39:13.955Z | production | exe | v1.0.1 | - | - | Recorded later from the build folder; screens build not known | releases/production/exe/v1.0.1/ |
+| 2026-10-21T08:25:38.944Z | uat | exe | v1.0.1 | - | - | Recorded later from the build folder; screens build not known | releases/uat/exe/v1.0.1/ |
+| 2026-10-21T08:02:51.321Z | uat | exe | v1.0.0 | - | - | Recorded later from the build folder; screens build not known | releases/uat/exe/v1.0.0/ |
