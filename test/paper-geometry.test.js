@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { paperGeometry } = require("./paper-geometry");
+const { paperGeometry } = require("../src/printing/paper-geometry");
 
 test("legacy rolls keep their printable width", () => {
   assert.deepEqual(paperGeometry({ paperWidthMm: 58 }), { widthMm: 58, contentWidthMm: 48, leftOffsetMm: 5, pageHeightMicrons: undefined });

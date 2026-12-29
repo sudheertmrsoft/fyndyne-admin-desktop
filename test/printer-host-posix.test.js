@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { parseMediaName, parsePaperOptions } = require("./printer-host-posix");
+const { parseMediaName, parsePaperOptions } = require("../src/printing/printer-host-posix");
 
 test("parseMediaName reads sheet, point, mm and inch names", () => {
   assert.deepStrictEqual(parseMediaName("A4"), { widthMm: 210, heightMm: 297 });

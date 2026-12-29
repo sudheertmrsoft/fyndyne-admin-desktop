@@ -42,7 +42,7 @@ Module._load = function (request, ...rest) {
   if (request === "electron") return { BrowserWindow: FakeWindow };
   return originalLoad.call(this, request, ...rest);
 };
-const sp = require("./silent-print");
+const sp = require("../src/printing/silent-print");
 Module._load = originalLoad;
 
 test.beforeEach(() => { sp.closeAll(); windows.length = 0; behaviour = { printed: [] }; });

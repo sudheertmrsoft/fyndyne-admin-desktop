@@ -16,7 +16,7 @@ const NOTHING_DRAWN = /Selected paper is too narrow|driver reports no usable pap
 // Packaged: electron-builder copies these files to resources/printer (extraResources); dev: the service's own folder.
 function serviceFolder() {
   const packaged = path.join(process.resourcesPath || "", "printer");
-  return fs.existsSync(path.join(packaged, "windows.ps1")) ? packaged : path.join(__dirname, "..", "fyndyne-printer");
+  return fs.existsSync(path.join(packaged, "windows.ps1")) ? packaged : path.join(__dirname, "..", "..", "..", "fyndyne-printer");
 }
 
 async function loadWindowsAdapter() {

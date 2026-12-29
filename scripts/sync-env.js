@@ -3,11 +3,12 @@
 // fyndyne-admin-desktop (the desktop app's source of truth for URLs) into
 // fyndyne-admin's .env.dev / .env.production before the build runs.
 //
-// Usage: node sync-env.js uat        -> copies .env.uat        -> ../fyndyne-admin/.env.dev
-//        node sync-env.js production -> copies .env.production -> ../fyndyne-admin/.env.production
+// Usage: node scripts/sync-env.js uat        -> copies .env.uat        -> ../fyndyne-admin/.env.dev
+//        node scripts/sync-env.js production -> copies .env.production -> ../fyndyne-admin/.env.production
 const fs = require("fs");
 const path = require("path");
 
+const ROOT = path.join(__dirname, "..");
 const target = process.argv[2];
 
 const MAP = {
@@ -17,12 +18,12 @@ const MAP = {
 
 const entry = MAP[target];
 if (!entry) {
-  console.error(`Usage: node sync-env.js <uat|production>`);
+  console.error(`Usage: node scripts/sync-env.js <uat|production>`);
   process.exit(1);
 }
 
-const srcPath = path.join(__dirname, entry.src);
-const destPath = path.join(__dirname, entry.dest);
+const srcPath = path.join(ROOT, entry.src);
+const destPath = path.join(ROOT, entry.dest);
 
 if (!fs.existsSync(srcPath)) {
   console.error(`Missing ${srcPath} — create it first (copy from fyndyne-admin/${path.basename(entry.dest)} as a starting point).`);
@@ -36,13 +37,13 @@ console.log(`Synced ${srcPath} -> ${destPath}`);
 // checks for a newer installer — written to update-config.json, which is bundled into the exe.
 const match = fs.readFileSync(srcPath, "utf8").match(/^\s*DESKTOP_UPDATE_URL\s*=\s*(.*)$/m);
 const manifestUrl = match ? match[1].trim().replace(/^["']|["']$/g, "") : "";
-fs.writeFileSync(path.join(__dirname, "update-config.json"), JSON.stringify({ env: target, manifestUrl }, null, 2));
+fs.writeFileSync(path.join(ROOT, "update-config.json"), JSON.stringify({ env: target, manifestUrl }, null, 2));
 console.log(manifestUrl ? `App updates: ${manifestUrl}` : `App updates disabled (no DESKTOP_UPDATE_URL in ${entry.src})`);
 
 // One version for everything: fyndyne-admin-desktop/package.json is the source of truth, so the exe, the bundled
 // screens and fyndyne-admin/package.json always carry the same number. Bump it with `npm version patch --no-git-tag-version`.
-const adminPkgPath = path.join(__dirname, "..", "fyndyne-admin", "package.json");
-const desktopVersion = require("./package.json").version;
+const adminPkgPath = path.join(ROOT, "..", "fyndyne-admin", "package.json");
+const desktopVersion = require("../package.json").version;
 const adminPkgText = fs.readFileSync(adminPkgPath, "utf8");
 const adminPkg = JSON.parse(adminPkgText);
 if (adminPkg.version !== desktopVersion) {

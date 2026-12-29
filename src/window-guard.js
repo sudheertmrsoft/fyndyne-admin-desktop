@@ -1,4 +1,4 @@
-// Small decisions of the main window, kept apart from Electron so they can be tested (window-guard.test.js).
+// Small decisions of the main window, kept apart from Electron so they can be tested (test/window-guard.test.js).
 
 /** links the app may hand to Windows; anything else (file:, ms-settings:, custom schemes) is ignored */
 function isSafeExternalUrl(url) {

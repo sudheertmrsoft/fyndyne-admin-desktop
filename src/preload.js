@@ -1,6 +1,6 @@
 // The app runs as a straight web wrapper with no general Node/Electron API surface exposed to the
 // renderer. The only bridges are:
-//   - fyndyneOffline: the POS offline store - named operations on the local SQLite database (offline-store.js)
+//   - fyndyneOffline: the POS offline store - named operations on the local SQLite database (offline/offline-store.js)
 //   - fyndyneDesktop: silent printing (receipts / KOT), the list of installed printers, driver paper sizes and
 //     Bluetooth printers paired with this PC (no separate printer service needed), and the
 //     "App & Updates" bridge (check, one-click update)
@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld("fyndyneOffline", {
 
 contextBridge.exposeInMainWorld("fyndyneDesktop", {
   printHtml: (html, options) => ipcRenderer.invoke("desktop-print", html, options),
-  // Windows only: receipt text drawn like the website's printer service does (receipt-printer.js)
+  // Windows only: receipt text drawn like the website's printer service does (printing/receipt-printer.js)
   ...(process.platform === "win32" ? { printText: (job) => ipcRenderer.invoke("desktop-print-text", job) } : {}),
   listPrinters: () => ipcRenderer.invoke("desktop-printers"),
   printerCapabilities: (printerName) => ipcRenderer.invoke("desktop-printer-capabilities", printerName),

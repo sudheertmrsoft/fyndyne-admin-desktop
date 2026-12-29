@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const core = require("./offline-store-core");
-const proxy = require("./offline-store");
+const core = require("../src/offline/offline-store-core");
+const proxy = require("../src/offline/offline-store");
 
 const R = "rest-1";
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "fy-store-"));

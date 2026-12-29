@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
-const { createReceiptPrinter, serviceFolder, NOTHING_DRAWN } = require("./receipt-printer");
+const { createReceiptPrinter, serviceFolder, NOTHING_DRAWN } = require("../src/printing/receipt-printer");
 
 const JOB = { jobId: "kot-1", printerName: "Kitchen", text: "KOT #001", paperSize: "80mm" };
 
@@ -98,7 +98,7 @@ test("warm-up reports whether this way of printing is available", async () => {
 });
 
 test("the website's print files are there, load, and are all packed into the installer", async () => {
-  const packed = require("./package.json").build.extraResources.find((entry) => entry.to === "printer");
+  const packed = require("../package.json").build.extraResources.find((entry) => entry.to === "printer");
   assert.strictEqual(packed.from, "../fyndyne-printer");
   assert.deepStrictEqual([...packed.filter].sort(), ["ReceiptDocument.cs", "platform/util.mjs", "platform/windows.mjs", "windows.ps1"]);
   for (const file of packed.filter) assert.ok(fs.existsSync(path.join(serviceFolder(), file)), file);

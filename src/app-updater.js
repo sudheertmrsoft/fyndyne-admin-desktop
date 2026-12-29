@@ -15,7 +15,7 @@ const { app, net } = require("electron");
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // the POS can stay open for days
 const STALL_MS = 60 * 1000; // a download that receives nothing for this long has failed
-const BUNDLED_DIR = path.join(__dirname, "dist");
+const BUNDLED_DIR = path.join(__dirname, "..", "dist");
 
 let checking = false;
 let applying = false;
@@ -30,7 +30,7 @@ function readJson(file) {
 }
 
 function manifestUrl() {
-  const config = readJson(path.join(__dirname, "update-config.json"));
+  const config = readJson(path.join(__dirname, "..", "update-config.json"));
   return (config && config.manifestUrl) || "";
 }
 

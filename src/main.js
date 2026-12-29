@@ -1,17 +1,17 @@
 const { app, BrowserWindow, shell, ipcMain, dialog } = require("electron");
 const path = require("path");
 const express = require("express");
-const offlineStore = require("./offline-store");
-const { printHtmlSilently, warmUp: warmUpPrinting, closeAll: closePrintWindows } = require("./silent-print");
-const { createReceiptPrinter } = require("./receipt-printer");
-const printerHost = require("./printer-host");
+const offlineStore = require("./offline/offline-store");
+const { printHtmlSilently, warmUp: warmUpPrinting, closeAll: closePrintWindows } = require("./printing/silent-print");
+const { createReceiptPrinter } = require("./printing/receipt-printer");
+const printerHost = require("./printing/printer-host");
 const appUpdater = require("./app-updater");
 const appLog = require("./app-log");
 const { isSafeExternalUrl, isOwnUrl, reloadLimiter, closeQuestion } = require("./window-guard");
 
 const PORT = 47821; // fixed local port for the embedded static server
 
-// Production build of fyndyne-admin bundled in the exe (copied at build time - see copy-dist.js).
+// Production build of fyndyne-admin bundled in the exe (copied at build time - see scripts/copy-dist.js).
 // Updating replaces the whole exe (app-updater.js), so there is no separate downloaded frontend.
 const distDir = appUpdater.BUNDLED_DIR;
 let mainWindow;
@@ -115,7 +115,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: "FYNDYNE Admin",
-    icon: path.join(__dirname, "build", process.platform === "darwin" ? "icon.icns" : "icon.ico"),
+    icon: path.join(__dirname, "..", "build", process.platform === "darwin" ? "icon.icns" : "icon.ico"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

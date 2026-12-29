@@ -5,8 +5,9 @@
 const fs = require("fs");
 const path = require("path");
 
-const SRC = path.join(__dirname, "..", "fyndyne-admin", "dist");
-const DEST = path.join(__dirname, "dist");
+const ROOT = path.join(__dirname, "..");
+const SRC = path.join(ROOT, "..", "fyndyne-admin", "dist");
+const DEST = path.join(ROOT, "dist");
 
 function copyRecursive(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
@@ -28,10 +29,10 @@ if (!fs.existsSync(SRC)) {
 
 // The website's print code is packed from ../fyndyne-printer (extraResources in package.json). electron-builder skips
 // missing files without failing, which would build an app that prints the old way - so stop here instead.
-const printerFiles = require("./package.json").build.extraResources.find((entry) => entry.to === "printer");
-const missing = printerFiles.filter.filter((file) => !fs.existsSync(path.join(__dirname, printerFiles.from, file)));
+const printerFiles = require("../package.json").build.extraResources.find((entry) => entry.to === "printer");
+const missing = printerFiles.filter.filter((file) => !fs.existsSync(path.join(ROOT, printerFiles.from, file)));
 if (missing.length) {
-  console.error(`Print files missing in ${path.join(__dirname, printerFiles.from)}: ${missing.join(", ")}. Check out fyndyne-printer next to this folder first.`);
+  console.error(`Print files missing in ${path.join(ROOT, printerFiles.from)}: ${missing.join(", ")}. Check out fyndyne-printer next to this folder first.`);
   process.exit(1);
 }
 
@@ -41,6 +42,6 @@ copyRecursive(SRC, DEST);
 // Build version (yyyymmddhhmmss) - reported at login (App & Updates, super admin version list).
 const version = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 // release = the number users see (v1.0.2): always the version of the exe.
-const release = require("./package.json").version;
+const release = require("../package.json").version;
 fs.writeFileSync(path.join(DEST, "renderer-version.json"), JSON.stringify({ version, release }));
 console.log(`Copied ${SRC} -> ${DEST} (frontend build ${version}, release v${release})`);

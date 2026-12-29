@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isSafeExternalUrl, isOwnUrl, reloadLimiter, closeQuestion } = require("./window-guard");
+const { isSafeExternalUrl, isOwnUrl, reloadLimiter, closeQuestion } = require("../src/window-guard");
 
 test("only web, mail and phone links are handed to Windows", () => {
   for (const url of ["https://maps.google.com/?q=1", "http://x.in", "mailto:a@b.in", "tel:+911"]) assert.equal(isSafeExternalUrl(url), true, url);
