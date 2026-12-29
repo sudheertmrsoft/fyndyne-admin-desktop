@@ -5,6 +5,7 @@ its own folder under `releases/<env>/<type>/<version>/` with its files and a `re
 
 | Date (UTC) | Env | Type | Version | Build | Needs exe | Notes | Folder |
 |---|---|---|---|---|---|---|---|
+| 2026-12-29T11:37:06.853Z | uat | exe | v1.0.8 | 20261229113508 | - | Installer with screens v1.0.8 | releases/uat/exe/v1.0.8/ |
 | 2026-12-29T08:48:59.409Z | production | exe | v1.0.7 | 20261229084609 | - | Installer with screens v1.0.7 | releases/production/exe/v1.0.7/ |
 | 2026-12-29T08:36:23.755Z | uat | exe | v1.0.7 | 20261229082830 | - | Installer with screens v1.0.7 | releases/uat/exe/v1.0.7/ |
 | 2026-12-29T07:28:52.184Z | production | exe | v1.0.6 | 20261229072720 | - | Installer with screens v1.0.6 | releases/production/exe/v1.0.6/ |
