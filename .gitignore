@@ -1,5 +1,6 @@
 node_modules/
 dist/
+release/
 .env.uat
 .env.production
 update-config.json
