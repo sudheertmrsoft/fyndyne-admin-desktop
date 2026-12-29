@@ -26,6 +26,15 @@ if (!fs.existsSync(SRC)) {
   process.exit(1);
 }
 
+// The website's print code is packed from ../fyndyne-printer (extraResources in package.json). electron-builder skips
+// missing files without failing, which would build an app that prints the old way - so stop here instead.
+const printerFiles = require("./package.json").build.extraResources.find((entry) => entry.to === "printer");
+const missing = printerFiles.filter.filter((file) => !fs.existsSync(path.join(__dirname, printerFiles.from, file)));
+if (missing.length) {
+  console.error(`Print files missing in ${path.join(__dirname, printerFiles.from)}: ${missing.join(", ")}. Check out fyndyne-printer next to this folder first.`);
+  process.exit(1);
+}
+
 fs.rmSync(DEST, { recursive: true, force: true });
 copyRecursive(SRC, DEST);
 

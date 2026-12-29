@@ -8,7 +8,7 @@ parentPort.on("message", async (msg) => {
   const { id, type } = msg;
   try {
     let result = true;
-    if (type === "open") store.open(msg.userDataDir);
+    if (type === "open") result = store.open(msg.userDataDir);
     else if (type === "close") store.close();
     else if (type === "call") result = await store.call(msg.name, msg.args);
     else throw new Error(`Unknown message: ${type}`);

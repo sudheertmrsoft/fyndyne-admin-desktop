@@ -18,6 +18,7 @@
 //
 // No customer phone numbers, emails or auth tokens are stored here - the file is not encrypted.
 
+const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const os = require("os");
@@ -40,7 +41,15 @@ const IMAGE_CONCURRENCY = 4;
 const IMAGE_REFRESH_DAYS = 7;   // re-download a cached image after this many days (the photo may have changed)
 const IMAGE_UNUSED_DAYS = 30;   // delete images no menu has asked for in this many days
 
+/** second copy of the orders (no images) in <userData>/offline-backups, used when the main file is damaged */
+const BACKUP_DIR = "offline-backups";
+const BACKUP_FILE = "orders-backup.db";
+const BACKUP_INTERVAL_MS = 2 * 60 * 1000;   // only written when an order or its sync state changed
+
 let db = null;
+let dataDir = null;
+let backupTimer = null;
+let backupDue = false;
 const stmtCache = new Map();
 /** prepared statements are compiled once and reused (db.prepare on every call is wasted work) */
 const prep = (sql) => { let st = stmtCache.get(sql); if (!st) { if (stmtCache.size > 200) stmtCache.clear(); st = db.prepare(sql); stmtCache.set(sql, st); } return st; };
@@ -148,12 +157,12 @@ const MIGRATIONS = {
   `,
 };
 
-function migrate() {
-  const current = db.pragma("user_version", { simple: true });
+function migrate(target = db) {
+  const current = target.pragma("user_version", { simple: true });
   for (let version = current + 1; version <= SCHEMA_VERSION; version++) {
-    db.transaction(() => {
-      db.exec(MIGRATIONS[version]);
-      db.pragma(`user_version = ${version}`);
+    target.transaction(() => {
+      target.exec(MIGRATIONS[version]);
+      target.pragma(`user_version = ${version}`);
     })();
   }
 }
@@ -200,14 +209,18 @@ const terminalId = () => {
   return id;
 };
 
-/** next temporary bill number, e.g. OFF-3FA2-241014-007 (counter resets daily) */
+/** next temporary bill number, e.g. OFF-3FA2-241014-007 (counter resets daily; numbers already used are skipped, so a
+ *  PC clock that was set back, or a restored backup, can never block a sale) */
 const nextTempNo = (createdIso) => {
   const d = new Date(createdIso);
   const day = `${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const counter = getMeta("bill_counter_date") === day ? Number(getMeta("bill_counter") || 0) + 1 : 1;
+  let counter = getMeta("bill_counter_date") === day ? Number(getMeta("bill_counter") || 0) + 1 : 1;
+  const numberOf = (n) => `OFF-${terminalId()}-${day}-${String(n).padStart(3, "0")}`;
+  const used = prep("SELECT 1 FROM local_orders WHERE temp_no = ?");
+  while (used.get(numberOf(counter))) counter++;
   setMeta("bill_counter_date", day);
   setMeta("bill_counter", counter);
-  return `OFF-${terminalId()}-${day}-${String(counter).padStart(3, "0")}`;
+  return numberOf(counter);
 };
 
 const orderSummary = (row) => row && ({
@@ -293,6 +306,10 @@ const isHttpUrl = (value) => {
 /** per-PC settings the UI may read/write (stored in app_meta) */
 const SETTING_KEYS = ["kot_printer", "kot_paper_mm", "receipt_printer", "receipt_paper_size", "receipt_paper_profiles", "kot_templates", "invoice_templates"];
 
+/** JSON settings (paper profiles, print templates) - cutting one short would make it unreadable, so too long is refused */
+const JSON_SETTING_KEYS = ["receipt_paper_profiles", "kot_templates", "invoice_templates"];
+const JSON_SETTING_MAX = 2 * 1024 * 1024;
+
 const requireSettingKey = (key) => {
   if (!SETTING_KEYS.includes(key)) throw new Error(`Unknown setting: ${key}`);
   return key;
@@ -309,6 +326,10 @@ const OPERATIONS = {
   "settings.set": ({ key, value }) => {
     requireSettingKey(key);
     if (value === null || value === undefined || value === "") prep("DELETE FROM app_meta WHERE key = ?").run(`setting:${key}`);
+    else if (JSON_SETTING_KEYS.includes(key)) {
+      if (String(value).length > JSON_SETTING_MAX) throw new Error(`Setting ${key} is too large`);
+      setMeta(`setting:${key}`, String(value));
+    }
     else setMeta(`setting:${key}`, String(value).slice(0, 200));
     return true;
   },
@@ -613,32 +634,156 @@ const OPERATIONS = {
 /* ################################################## PUBLIC ################################################## */
 /* ############################################################################################################ */
 
-/** open (or create) the database in the app's userData folder */
-function open(userDataDir) {
-  if (db) return;
-  db = new Database(path.join(userDataDir, DB_FILE));
+const isCorruption = (error) => /^SQLITE_(CORRUPT|NOTADB)/.test(String(error && error.code)) || (error && error.code === "FYNDYNE_CORRUPT");
+
+/** open the main file and bring it to the current schema; throws when it is damaged */
+function openMain(file) {
+  // a leftover WAL file means the app did not close normally (power cut, crash) - only then is the full check worth its time
+  let unclean = false;
+  try { unclean = fs.statSync(`${file}-wal`).size > 0; } catch { /* closed normally, or a new install */ }
+  db = new Database(file);
   db.pragma("journal_mode = WAL");
-  db.pragma("synchronous = NORMAL");
+  db.pragma("synchronous = FULL");       // an order whose bill was printed must survive a power cut
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");
   db.pragma("cache_size = -20000");      // ~20 MB page cache
   db.pragma("temp_store = MEMORY");
+  if (unclean) {
+    const result = db.pragma("quick_check(1)", { simple: true });
+    if (result !== "ok") throw Object.assign(new Error(`Offline database is damaged: ${result}`), { code: "FYNDYNE_CORRUPT" });
+  }
   migrate();
   recoverInterrupted();
   cleanup();
+}
+
+const closeMain = () => {
+  stmtCache.clear();
+  if (db) { try { db.close(); } catch { /* damaged file */ } }
+  db = null;
+};
+
+/** tables of the backup; images are left out (large, and downloaded again) */
+const BACKUP_TABLES = ["app_meta", "cache_categories", "cache_products", "local_orders", "local_order_items", "outbox"];
+
+/** write the backup next to the old one, then swap it in, so there is always one complete backup */
+function writeBackup() {
+  const dir = path.join(dataDir, BACKUP_DIR);
+  const target = path.join(dir, BACKUP_FILE);
+  const temp = `${target}.new`;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.rmSync(temp, { force: true });
+  const copy = new Database(temp);
+  try { migrate(copy); } finally { copy.close(); }
+  db.prepare("ATTACH DATABASE ? AS backup").run(temp);
+  try {
+    db.transaction(() => { for (const table of BACKUP_TABLES) db.exec(`INSERT INTO backup.${table} SELECT * FROM main.${table}`); })();
+  } finally {
+    db.exec("DETACH DATABASE backup");
+  }
+  fs.renameSync(temp, target);
+  backupDue = false;
+}
+
+function backupIfDue() {
+  if (!db || !backupDue) return;
+  try { writeBackup(); } catch (err) { console.error("[offline-store] backup failed", err); }
+}
+
+/** copy every order that can still be read out of the damaged file (newer than the backup) -> number copied */
+function salvageOrders(damagedFile) {
+  let source;
+  let copied = 0;
+  try {
+    source = new Database(damagedFile, { readonly: true });
+    const insert = (table, row, skip = []) => {
+      const columns = Object.keys(row).filter((c) => !skip.includes(c));
+      return db.prepare(`INSERT OR IGNORE INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).run(...columns.map((c) => row[c])).changes;
+    };
+    const orders = [];
+    // row by row: reading stops at the damaged page, everything before it is kept
+    try { for (const row of source.prepare("SELECT * FROM outbox").iterate()) orders.push(row); } catch { /* damaged page */ }
+    for (const job of orders) {
+      try {
+        db.transaction(() => {
+          const order = source.prepare("SELECT * FROM local_orders WHERE uuid = ?").get(job.entity_uuid);
+          if (!order) return;
+          const isNew = insert("local_orders", order);
+          for (const item of source.prepare("SELECT * FROM local_order_items WHERE restaurant_order_uuid = ?").all(job.entity_uuid)) insert("local_order_items", item);
+          insert("outbox", job, ["id"]);
+          copied += isNew;
+        })();
+      } catch { /* this order is in a damaged page */ }
+    }
+  } catch { /* the file can not be opened at all */ } finally {
+    if (source) try { source.close(); } catch { /* ignore */ }
+  }
+  return copied;
+}
+
+/** the main file is damaged: keep it aside for support, start from the backup, then add what is still readable */
+function recoverDamaged(file) {
+  closeMain();
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
+  const damagedFile = path.join(path.dirname(file), `fyndyne-offline.damaged-${stamp}.db`);
+  for (const suffix of ["", "-wal", "-shm"]) {
+    if (fs.existsSync(file + suffix)) fs.renameSync(file + suffix, damagedFile + suffix);
+  }
+  const backup = path.join(dataDir, BACKUP_DIR, BACKUP_FILE);
+  let fromBackup = false;
+  if (fs.existsSync(backup)) {
+    try {
+      fs.copyFileSync(backup, file);
+      openMain(file);
+      fromBackup = true;
+    } catch (err) {
+      console.error("[offline-store] the backup could not be used", err);
+      closeMain();
+      for (const suffix of ["", "-wal", "-shm"]) fs.rmSync(file + suffix, { force: true });
+    }
+  }
+  if (!db) openMain(file);
+  const salvaged = salvageOrders(damagedFile);
+  recoverInterrupted();
+  return { damaged_file: damagedFile, from_backup: fromBackup, salvaged };
+}
+
+/**
+ * open (or create) the database in the app's userData folder
+ * -> null, or { damaged_file, from_backup, salvaged } when the file was damaged and had to be rebuilt
+ */
+function open(userDataDir) {
+  if (db) return null;
+  dataDir = userDataDir;
+  const file = path.join(userDataDir, DB_FILE);
+  let recovery = null;
+  try {
+    openMain(file);
+  } catch (error) {
+    if (!isCorruption(error)) { closeMain(); throw error; }   // locked, no permission, disk full: the file itself is fine
+    console.error("[offline-store] damaged database", error);
+    recovery = recoverDamaged(file);
+  }
+  backupDue = true;
   cleanupTimer = setInterval(() => {
     try { cleanup(); } catch (err) { console.error("[offline-store] cleanup failed", err); }
   }, CLEANUP_INTERVAL_MS);
   cleanupTimer.unref();
+  backupTimer = setInterval(backupIfDue, BACKUP_INTERVAL_MS);
+  backupTimer.unref();
+  return recovery;
 }
 
 function close() {
   if (cleanupTimer) { clearInterval(cleanupTimer); cleanupTimer = null; }
+  if (backupTimer) { clearInterval(backupTimer); backupTimer = null; }
   if (!db) return;
-  stmtCache.clear();
-  db.close();
-  db = null;
+  backupIfDue();
+  closeMain();
 }
+
+/** operations that change an order or its sync state (the backup must follow) */
+const BACKED_UP = new Set(["orders.create", "outbox.done", "outbox.fail", "outbox.requeue", "settings.set", "menu.save"]);
 
 /** run one named operation - the only entry point used by the renderer (via IPC) */
 function call(name, args) {
@@ -646,7 +791,9 @@ function call(name, args) {
   if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(OPERATIONS, name)) {
     throw new Error(`Unknown offline store operation: ${name}`);
   }
-  return OPERATIONS[name](args || {});
+  const result = OPERATIONS[name](args || {});
+  if (BACKED_UP.has(name)) backupDue = true;
+  return result;
 }
 
 module.exports = { open, close, call };

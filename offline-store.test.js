@@ -231,3 +231,93 @@ test("worker proxy: a menu of 3000 products saves without blocking the caller's 
     assert.ok(maxGap < 100, `event loop was blocked for ${maxGap} ms`);
   } finally { await proxy.close(); }
 });
+
+test("settings: a long print template is kept whole (it used to be cut at 200 characters)", () => {
+  core.open(tmp());
+  const value = JSON.stringify({ [R]: { version: 3, config: { footer: "x".repeat(5000) } } });
+  call("settings.set", { key: "kot_templates", value });
+  assert.equal(call("settings.get", { key: "kot_templates" }), value);
+});
+
+test("PC clock set back: the bill counter skips numbers already used instead of refusing the sale", () => {
+  core.open(tmp());
+  const at = (uuid, day) => call("orders.create", { ...orderArgs(uuid), created_dt: `2026-12-${day}T06:00:00.000Z` }).temp_no;
+  const first = at("d1", 24);
+  at("d2", 25);
+  const again = at("d3", 24);
+  assert.equal(first.slice(-3), "001");
+  assert.equal(again.slice(-3), "002");
+});
+
+const damage = (dir) => {
+  const file = path.join(dir, "fyndyne-offline.db");
+  fs.writeFileSync(file, Buffer.alloc(8192, 7));          // not a database any more
+  for (const suffix of ["-wal", "-shm"]) fs.rmSync(file + suffix, { force: true });
+};
+
+test("damaged database: orders come back from the backup, and the damaged file is kept", () => {
+  const dir = tmp();
+  core.open(dir);
+  call("menu.save", { restaurant_uuid: R, categories: [], products: [{ uuid: "p1", name: "A" }] });
+  const { temp_no } = call("orders.create", orderArgs("safe"));
+  const { terminal_id } = call("terminal.info", {});
+  core.close();                                            // writes the backup
+  damage(dir);
+  const recovery = core.open(dir);
+  assert.equal(recovery.from_backup, true);
+  assert.ok(fs.existsSync(recovery.damaged_file));
+  assert.equal(call("orders.get", { uuid: "safe" }).order.temp_no, temp_no);
+  assert.equal(call("terminal.info", {}).terminal_id, terminal_id);
+  assert.equal(call("menu.get", { restaurant_uuid: R }).products.length, 1);
+  assert.equal(call("outbox.claimNext", {}).payload.order.uuid, "safe");
+});
+
+test("damaged database without a backup: the POS still starts, empty", () => {
+  const dir = tmp();
+  damage(dir);
+  const recovery = core.open(dir);
+  assert.equal(recovery.from_backup, false);
+  assert.match(call("orders.create", orderArgs("new")).temp_no, /-001$/);
+});
+
+test("partly damaged database: an order newer than the backup is read out of the damaged file", () => {
+  const dir = tmp();
+  const file = path.join(dir, "fyndyne-offline.db");
+  core.open(dir);
+  call("orders.create", orderArgs("old"));
+  core.close();
+  const backup = path.join(dir, "offline-backups", "orders-backup.db");
+  const oldBackup = fs.readFileSync(backup);
+  core.open(dir);
+  call("orders.create", orderArgs("newer"));
+  core.close();
+  fs.writeFileSync(backup, oldBackup);                     // as if the PC died before the next backup
+  // damage only the images table, and leave a WAL so the start is seen as unclean
+  const Database = require("better-sqlite3");
+  const raw = new Database(file);
+  const { rootpage } = raw.prepare("SELECT rootpage FROM sqlite_master WHERE name = 'cache_images'").get();
+  const pageSize = raw.pragma("page_size", { simple: true });
+  raw.close();
+  const fd = fs.openSync(file, "r+");
+  fs.writeSync(fd, Buffer.alloc(pageSize, 9), 0, pageSize, (rootpage - 1) * pageSize);
+  fs.closeSync(fd);
+  fs.writeFileSync(`${file}-wal`, Buffer.alloc(64, 0));
+  const recovery = core.open(dir);
+  assert.ok(recovery, "damage was noticed");
+  assert.equal(recovery.salvaged, 1);
+  assert.ok(call("orders.get", { uuid: "old" }));
+  assert.ok(call("orders.get", { uuid: "newer" }));
+  assert.equal(call("outbox.stats", {}).pending, 2);
+});
+
+test("worker proxy: a worker that died is started again on the next call, with the saved orders", async () => {
+  const dir = tmp();
+  await proxy.open(dir);
+  try {
+    await proxy.call("orders.create", orderArgs("alive"));
+    await proxy._worker().terminate();
+    const [order, stats] = await Promise.all([proxy.call("orders.get", { uuid: "alive" }), proxy.call("outbox.stats", {})]);
+    assert.equal(order.order.uuid, "alive");
+    assert.equal(stats.pending, 1);
+  } finally { await proxy.close(); }
+});

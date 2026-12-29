@@ -1,6 +1,6 @@
 {
   "name": "fyndyne-admin-desktop",
-  "version": "1.0.3",
+  "version": "1.0.7",
   "description": "FYNDYNE Admin desktop wrapper (Electron) — lives alongside fyndyne-admin, builds and bundles its production output",
   "private": true,
   "author": "MRSOFT <support@fyndyne.in>",
@@ -17,7 +17,7 @@
     "dist:win:prod": "npm run build:renderer:prod && electron-builder --win -c.directories.output=release/production/exe/v${version} && node log-release.js exe",
     "dist:linux": "npm run build:renderer && electron-builder --linux",
     "dist:linux:prod": "npm run build:renderer:prod && electron-builder --linux -c.directories.output=release/production/exe/v${version}",
-    "test:printer": "node --test printer-host-posix.test.js paper-geometry.test.js silent-print.test.js",
+    "test:printer": "node --test printer-host-posix.test.js paper-geometry.test.js silent-print.test.js receipt-printer.test.js window-guard.test.js",
     "test:store": "node run-store-tests.js",
     "test": "npm run test:printer && npm run test:store",
     "dist:mac":"npm run build:renderer && electron-builder --mac",
@@ -45,15 +45,28 @@
       "offline-store-core.js",
       "offline-store-worker.js",
       "silent-print.js",
+      "receipt-printer.js",
       "printer-host.js",
       "printer-host-posix.js",
       "paper-geometry.js",
       "app-updater.js",
+      "app-log.js",
+      "window-guard.js",
       "update-config.json",
       "dist/**/*"
     ],
     "extraResources": [
-      "printer-host.ps1"
+      "printer-host.ps1",
+      {
+        "from": "../fyndyne-printer",
+        "to": "printer",
+        "filter": [
+          "windows.ps1",
+          "ReceiptDocument.cs",
+          "platform/windows.mjs",
+          "platform/util.mjs"
+        ]
+      }
     ],
     "win": {
       "target": [

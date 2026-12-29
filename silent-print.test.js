@@ -122,7 +122,7 @@ test("the ticket html is passed as data (quotes, backticks, ${} and script tags 
   const nasty = "<p>`${process.exit(1)}` \" ' </script><script>alert(1)</script> \u2028</p>";
   assert.deepEqual(await job(nasty), { ok: true });
   const js = windows[0].log.find(([k, s]) => k === "js" && s.includes("document.write"))[1];
-  assert.ok(js.includes(JSON.stringify(nasty)));
+  assert.ok(js.includes(JSON.stringify(`<!doctype html>${nasty}`)));
   assert.doesNotThrow(() => new Function(js));               // still valid JavaScript
 });
 
@@ -221,4 +221,15 @@ test("closing the app cancels a pending re-warm (no hidden window left behind)",
   sp.closeAll();
   t.mock.timers.tick(5000);
   assert.equal(windows.length, 1);
+});
+
+test("a short ticket is measured by its own height, not the 600 px print window (blank paper below KOT and bill)", async () => {
+  await job("<!doctype html><p>short</p>");
+  const js = windows[0].log.find(([k, s]) => k === "js" && s.includes("scrollHeight"))[1];
+  // a 220 px ticket in a 600 px window, as Chromium reports it
+  const document = {
+    documentElement: { scrollHeight: 600, getBoundingClientRect: () => ({ height: 219.4 }) },
+    body: { scrollHeight: 220, getBoundingClientRect: () => ({ bottom: 219.4 }) },
+  };
+  assert.equal(new Function("document", `return ${js}`)(document), 220);
 });

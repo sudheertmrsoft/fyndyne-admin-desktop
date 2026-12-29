@@ -6,6 +6,12 @@ with its files and a `release.json`.
 
 | Date (UTC) | Env | Type | Version | Build | Needs exe | Notes | Folder |
 |---|---|---|---|---|---|---|---|
+| 2026-12-29T08:48:59.409Z | production | exe | v1.0.7 | 20261229084609 | - | Installer with screens v1.0.7 | releases/production/exe/v1.0.7/ |
+| 2026-12-29T08:36:23.755Z | uat | exe | v1.0.7 | 20261229082830 | - | Installer with screens v1.0.7 | releases/uat/exe/v1.0.7/ |
+| 2026-12-29T07:28:52.184Z | production | exe | v1.0.6 | 20261229072720 | - | Installer with screens v1.0.6 | releases/production/exe/v1.0.6/ |
+| 2026-12-29T07:17:41.767Z | uat | exe | v1.0.6 | 20261229071439 | - | Installer with screens v1.0.6 | releases/uat/exe/v1.0.6/ |
+| 2026-12-29T06:14:31.991Z | production | exe | v1.0.5 | 20261229061211 | - | Installer with screens v1.0.5 | releases/production/exe/v1.0.5/ |
+| 2026-12-29T05:57:18.187Z | uat | exe | v1.0.5 | 20261229055513 | - | Installer with screens v1.0.5 | releases/uat/exe/v1.0.5/ |
 | 2026-12-21T08:46:11.209Z | uat | exe | v1.0.3 | 20261221084401 | - | Installer with screens v1.0.3 | releases/uat/exe/v1.0.3/ |
 | 2026-12-21T08:17:17.605Z | uat | screens | v1.0.4 | 20261221081320 | >= 1.0.2 | Offline: saved menu and last-known restaurant, local orders on Orders page, Pending takeaway sync, quick access products | releases/uat/screens/v1.0.4/ |
 | 2026-12-21T08:17:02.398Z | uat | exe | v1.0.2 | 20261221081320 | - | Installer with screens v1.0.2 | releases/uat/exe/v1.0.2/ |

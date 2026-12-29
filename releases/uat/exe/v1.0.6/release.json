@@ -1,0 +1,20 @@
+{
+  "env": "uat",
+  "type": "exe",
+  "version": "v1.0.6",
+  "build": "20261229071439",
+  "date": "2026-12-29T07:17:41.767Z",
+  "needsExe": null,
+  "notes": "Installer with screens v1.0.6",
+  "files": [
+    {
+      "name": "FYNDYNE-Admin-Setup-1.0.6.exe",
+      "size": 94813281,
+      "sha256": "5f746e3415dba1a4184ae9a5b40a6c4090898de61a1e60809c693ff59c658257"
+    }
+  ],
+  "bundledScreens": {
+    "build": "20261229071439",
+    "release": "1.0.6"
+  }
+}

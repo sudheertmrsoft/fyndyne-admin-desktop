@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("fyndyneOffline", {
 
 contextBridge.exposeInMainWorld("fyndyneDesktop", {
   printHtml: (html, options) => ipcRenderer.invoke("desktop-print", html, options),
+  // Windows only: receipt text drawn like the website's printer service does (receipt-printer.js)
+  ...(process.platform === "win32" ? { printText: (job) => ipcRenderer.invoke("desktop-print-text", job) } : {}),
   listPrinters: () => ipcRenderer.invoke("desktop-printers"),
   printerCapabilities: (printerName) => ipcRenderer.invoke("desktop-printer-capabilities", printerName),
   listBluetooth: () => ipcRenderer.invoke("desktop-bluetooth-list"),

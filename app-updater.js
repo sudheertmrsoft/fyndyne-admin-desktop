@@ -14,6 +14,7 @@ const { spawn } = require("child_process");
 const { app, net } = require("electron");
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // the POS can stay open for days
+const STALL_MS = 60 * 1000; // a download that receives nothing for this long has failed
 const BUNDLED_DIR = path.join(__dirname, "dist");
 
 let checking = false;
@@ -80,7 +81,7 @@ async function checkForUpdate() {
   state.status = "checking";
   state.error = null;
   try {
-    const res = await net.fetch(url, { cache: "no-store" });
+    const res = await net.fetch(url, { cache: "no-store", signal: AbortSignal.timeout(30 * 1000) });
     if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
     const manifest = await res.json();
     state.lastChecked = new Date().toISOString();
@@ -104,7 +105,21 @@ async function checkForUpdate() {
 
 /** streams the installer to a temp file, reporting progress, and returns its path once the checksum matches */
 async function downloadInstaller(latest) {
-  const res = await net.fetch(latest.url, { cache: "no-store" });
+  // the installer is run on this PC: never take it over a connection that can be tampered with
+  if (new URL(latest.url).protocol !== "https:") throw new Error("installer address is not https");
+  const stalled = new AbortController();
+  let stallTimer;
+  const alive = () => { clearTimeout(stallTimer); stallTimer = setTimeout(() => stalled.abort(new Error("the download stopped, check the internet and try again")), STALL_MS); };
+  alive();
+  try {
+    return await receiveInstaller(latest, stalled.signal, alive);
+  } finally {
+    clearTimeout(stallTimer);
+  }
+}
+
+async function receiveInstaller(latest, signal, alive) {
+  const res = await net.fetch(latest.url, { cache: "no-store", signal });
   if (!res.ok) throw new Error(`installer HTTP ${res.status}`);
   const total = Number(res.headers.get("content-length")) || 0;
 
@@ -120,6 +135,7 @@ async function downloadInstaller(latest) {
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+    alive();
     hash.update(value);
     received += value.length;
     if (!out.write(value)) await new Promise((resolve) => out.once("drain", resolve));

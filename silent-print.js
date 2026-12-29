@@ -78,6 +78,15 @@ function windowOf(lane) {
   return freshWindow(lane);
 }
 
+/**
+ * Height of the ticket itself, in px. Not documentElement.scrollHeight: that is never less than the window's own height
+ * (600 px = 159 mm), so every short KOT and bill came out with up to 14 cm of blank paper below it.
+ */
+const MEASURE_HEIGHT = "Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height, document.body ? document.body.getBoundingClientRect().bottom : 0, document.body ? document.body.scrollHeight : 0))";
+
+/** without a doctype the page is in quirks mode, where the body is as tall as the window whatever is in it */
+const withDoctype = (html) => (/^\s*<!doctype/i.test(html) ? html : `<!doctype html>${html}`);
+
 async function runJob(lane, html, { deviceName, paperWidthMm, printableWidthMm, pageHeightMm }, queuedAt) {
   let result;
   try {
@@ -111,7 +120,7 @@ async function renderAndPrint(lane, html, { deviceName, paperWidthMm, printableW
     await entry.ready;
     await win.webContents.executeJavaScript(
       `new Promise((resolve) => {
-        document.open(); document.write(${JSON.stringify(String(html))}); document.close();
+        document.open(); document.write(${JSON.stringify(withDoctype(String(html)))}); document.close();
         const imgs = Array.from(document.images).filter((i) => !i.complete);
         const done = () => setTimeout(() => resolve(true), 0);
         if (!imgs.length) return done();
@@ -123,7 +132,7 @@ async function renderAndPrint(lane, html, { deviceName, paperWidthMm, printableW
     );
     mark("loaded");
     if (leftOffsetMm > 0) await win.webContents.insertCSS(`html { margin-left: ${leftOffsetMm}mm !important; }`);
-    const heightPx = await win.webContents.executeJavaScript("Math.ceil(document.documentElement.scrollHeight)");
+    const heightPx = await win.webContents.executeJavaScript(MEASURE_HEIGHT);
     mark(`measured ${heightPx}px`);
     // Roll: as tall as the content. Fixed sheet: the page height the user set.
     const heightMicrons = pageHeightMicrons || Math.max(Math.round((Number(heightPx) * 25400) / 96) + 8000, 50000);
