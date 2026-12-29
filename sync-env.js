@@ -33,11 +33,11 @@ fs.copyFileSync(srcPath, destPath);
 console.log(`Synced ${srcPath} -> ${destPath}`);
 
 // DESKTOP_UPDATE_URL (not a VITE_ var, so Vite ignores it) is the S3 manifest.json the packaged app
-// checks for frontend updates — written to update-config.json, which is bundled into the exe.
+// checks for a newer installer — written to update-config.json, which is bundled into the exe.
 const match = fs.readFileSync(srcPath, "utf8").match(/^\s*DESKTOP_UPDATE_URL\s*=\s*(.*)$/m);
 const manifestUrl = match ? match[1].trim().replace(/^["']|["']$/g, "") : "";
 fs.writeFileSync(path.join(__dirname, "update-config.json"), JSON.stringify({ env: target, manifestUrl }, null, 2));
-console.log(manifestUrl ? `Frontend updates: ${manifestUrl}` : `Frontend updates disabled (no DESKTOP_UPDATE_URL in ${entry.src})`);
+console.log(manifestUrl ? `App updates: ${manifestUrl}` : `App updates disabled (no DESKTOP_UPDATE_URL in ${entry.src})`);
 
 // One version for everything: fyndyne-admin-desktop/package.json is the source of truth, so the exe, the bundled
 // screens and fyndyne-admin/package.json always carry the same number. Bump it with `npm version patch --no-git-tag-version`.

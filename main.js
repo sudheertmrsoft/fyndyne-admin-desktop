@@ -20,7 +20,7 @@ let server;
 const receiptPrinter = process.platform === "win32" ? createReceiptPrinter({ defaultPrinter: defaultPrinterName }) : null;
 let closing = false; // true once closing was agreed (or Windows is shutting down): do not ask again
 
-// index.html must never come from the HTTP cache, or a downloaded frontend would keep loading the old
+// index.html must never come from the HTTP cache, or an updated app would keep loading the old
 // hashed assets. The assets themselves have content hashes, so they can be cached.
 function noCacheIndex(res) {
   res.setHeader("Cache-Control", "no-cache");

@@ -27,7 +27,6 @@ with its files and a \`release.json\`.
 `;
 
 const cell = (value) => String(value ?? "").replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim() || "-";
-const megabytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
 
 function sha256(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -101,4 +100,4 @@ if (require.main === module) {
   else console.log("Usage: node log-release.js exe");
 }
 
-module.exports = { saveRelease, megabytes };
+module.exports = { saveRelease };

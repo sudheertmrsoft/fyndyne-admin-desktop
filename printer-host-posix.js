@@ -290,4 +290,4 @@ function writeBluetooth(job) {
   return process.platform === "darwin" ? writeBluetoothMac(job) : writeBluetoothLinux(job);
 }
 
-module.exports = { printerCapabilities, listBluetooth, writeBluetooth, parseMediaName, parsePaperOptions, listSerialPrinters };
+module.exports = { printerCapabilities, listBluetooth, writeBluetooth, parseMediaName, parsePaperOptions };

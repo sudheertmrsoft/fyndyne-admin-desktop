@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld("fyndyneDesktop", {
   printBluetooth: (job) => ipcRenderer.invoke("desktop-bluetooth-print", job),
   updates: {
     getInfo: () => ipcRenderer.invoke("desktop-update-info"),
-    check: (options) => ipcRenderer.invoke("desktop-update-check", options),
+    check: () => ipcRenderer.invoke("desktop-update-check"),
     apply: () => ipcRenderer.invoke("desktop-update-apply"),
   },
 });

@@ -34,7 +34,7 @@ const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;   // check every hour, so the previo
 const RETRY_BASE_MS = 5 * 1000;
 const RETRY_MAX_MS = 5 * 60 * 1000;
 
-/** image cache: downloaded in this (main) process - no browser CORS limits on S3 */
+/** image cache: downloaded here (worker thread), not in the page - no browser CORS limits on S3 */
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const IMAGE_TIMEOUT_MS = 15 * 1000;
 const IMAGE_CONCURRENCY = 4;

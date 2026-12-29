@@ -40,7 +40,7 @@ copyRecursive(SRC, DEST);
 
 // Build version (yyyymmddhhmmss) - reported at login (App & Updates, super admin version list).
 const version = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
-// release = the number users see (v1.0.2). The exe starts at its own version; each publish then counts up (publish-renderer.js).
+// release = the number users see (v1.0.2): always the version of the exe.
 const release = require("./package.json").version;
 fs.writeFileSync(path.join(DEST, "renderer-version.json"), JSON.stringify({ version, release }));
 console.log(`Copied ${SRC} -> ${DEST} (frontend build ${version}, release v${release})`);
